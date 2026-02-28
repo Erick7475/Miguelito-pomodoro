@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>pomodoro miguelito cat</title>
+
+<style>
+:root{
+    --orange:#ff8c42;
+    --dark-orange:#e67300;
+}
+
+body{
+    background:#fff3e6;
+    font-family:Arial, Helvetica, sans-serif;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    height:100vh;
+}
+
+.game-container{
+    background:white;
+    padding:30px;
+    border-radius:40px;
+    box-shadow:0 10px 0 #ffd6b3;
+    text-align:center;
+    width:320px;
+}
+
+/* ====== GATO ====== */
+.buddy{
+    width:130px;
+    height:110px;
+    background:var(--orange);
+    border-radius:50%;
+    margin:40px auto;
+    position:relative;
+    animation:bounce 2s infinite ease-in-out;
+    border:4px solid var(--dark-orange);
+}
+
+/* Orejas */
+.buddy::before,
+.buddy::after{
+    content:"";
+    position:absolute;
+    width:45px;
+    height:45px;
+    background:var(--orange);
+    top:-20px;
+    border-radius:15px 50px 0 50px;
+}
+
+.buddy::before{
+    left:5px;
+    transform:rotate(-35deg);
+}
+
+.buddy::after{
+    right:5px;
+    transform:rotate(35deg);
+}
+
+/* Rayas naranja oscuro */
+.stripe1, .stripe2, .stripe3{
+    position:absolute;
+    width:25px;
+    height:6px;
+    background:var(--dark-orange);
+    border-radius:10px;
+}
+
+.stripe1{ top:25px; left:15px; transform:rotate(-20deg); }
+.stripe2{ top:20px; right:15px; transform:rotate(20deg); }
+.stripe3{ top:10px; left:50%; transform:translateX(-50%); }
+
+/* Cara */
+.face{
+    position:relative;
+    top:35px;
+}
+
+.eye{
+    width:14px;
+    height:14px;
+    background:#2b1a0f;
+    border-radius:50%;
+    position:absolute;
+}
+
+.left{ left:35px; }
+.right{ right:35px; }
+
+/* Nariz triangular */
+.nose{
+    width:0;
+    height:0;
+    border-left:7px solid transparent;
+    border-right:7px solid transparent;
+    border-top:10px solid pink;
+    margin:10px auto 5px auto;
+}
+
+/* Boca gatuna */
+.mouth{
+    width:30px;
+    height:15px;
+    border-bottom:3px solid #2b1a0f;
+    border-radius:0 0 50px 50px;
+    margin:0 auto;
+}
+
+/* Bigotes */
+.whiskers-left,
+.whiskers-right{
+    position:absolute;
+    width:35px;
+    height:2px;
+    background:#2b1a0f;
+}
+
+.whiskers-left{
+    left:-30px;
+    top:15px;
+    box-shadow:0 6px #2b1a0f;
+}
+
+.whiskers-right{
+    right:-30px;
+    top:15px;
+    box-shadow:0 6px #2b1a0f;
+}
+
+/* Animación */
+@keyframes bounce{
+    0%,100%{ transform:translateY(0); }
+    50%{ transform:translateY(-10px); }
+}
+
+.speech-bubble{
+    background:#fff0e6;
+    border:2px solid var(--orange);
+    padding:10px;
+    border-radius:15px;
+    margin-bottom:10px;
+    font-size:14px;
+    color:var(--dark-orange);
+    min-height:40px;
+}
+
+input[type="number"]{
+    width:60px;
+    border:2px solid #ffc299;
+    border-radius:10px;
+    text-align:center;
+    padding:4px;
+}
+
+.timer-display{
+    font-size:2.5rem;
+    color:var(--orange);
+    margin:10px 0;
+}
+
+button{
+    background:var(--orange);
+    border:none;
+    color:white;
+    padding:10px 20px;
+    border-radius:20px;
+    cursor:pointer;
+    box-shadow:0 4px 0 var(--dark-orange);
+    margin:5px;
+}
+
+button:active{
+    transform:translateY(4px);
+    box-shadow:none;
+}
+
+button.secondary{
+    background:#ffd6b3;
+    box-shadow:0 4px 0 #ffb84d;
+    color:#994d00;
+}
+
+.stats{
+    margin:10px 0;
+    font-weight:bold;
+}
+</style>
+</head>
+
+<body>
+
+<div class="game-container">
+    <div class="speech-bubble" id="message">¿Cuántos minutos vamos a estudiar? 🐱</div>
+
+    <div class="buddy">
+        <div class="stripe1"></div>
+        <div class="stripe2"></div>
+        <div class="stripe3"></div>
+
+        <div class="face">
+            <div class="eye left"></div>
+            <div class="eye right"></div>
+            <div class="nose"></div>
+            <div class="mouth"></div>
+            <div class="whiskers-left"></div>
+            <div class="whiskers-right"></div>
+        </div>
+    </div>
+
+    <div class="stats">
+        Puntos de Estudio: <span id="points_count">0</span> ⭐
+    </div>
+
+    <label>Minutos:</label>
+    <input type="number" id="user_mins" value="25" min="1" max="120">
+
+    <div class="timer-display" id="timer_text">25:00</div>
+
+    <button onclick="start_the_timer()" id="startBtn">¡Empezar! ✏️</button>
+    <button class="secondary" onclick="reset_everything()">Reiniciar ☁️</button>
+</div>
+
+<script>
+let countdown;
+let time_remaining;
+let active=false;
+
+const nombre = "Miguelito";
+
+const mensajesMotivacion = [
+    "¡Lo estás haciendo increíble! 🐾",
+    "¡Sigue así, campeón! 🧡",
+    "Concéntrate, tú puedes 😼",
+    "Estoy orgulloso de ti ✨",
+    "Somos el mejor equipo 🐱"
+];
+
+function start_the_timer(){
+    if(active) return;
+
+    let timer=document.getElementById("timer_text");
+    let mins=document.getElementById("user_mins").value;
+    let msg=document.getElementById("message");
+
+    if(mins < 1){
+        alert("Ingresa un número válido");
+        return;
+    }
+
+    time_remaining = mins * 60;
+    active = true;
+
+    msg.innerText = nombre + ": Modo concentración activado 😼";
+
+    countdown = setInterval(()=>{
+
+        if(time_remaining > 0){
+            time_remaining--;
+
+            let m = Math.floor(time_remaining/60);
+            let s = time_remaining % 60;
+
+            timer.innerText =
+                (m<10?"0"+m:m)+":"+
+                (s<10?"0"+s:s);
+
+            // Mensaje motivacional cada 30 segundos
+            if(time_remaining % 30 === 0){
+                let randomMsg = mensajesMotivacion[
+                    Math.floor(Math.random()*mensajesMotivacion.length)
+                ];
+                msg.innerText = nombre + ": " + randomMsg;
+            }
+
+        }else{
+            clearInterval(countdown);
+            msg.innerText = nombre + ": ¡Sesión completada! 🏆🐾";
+            active = false;
+        }
+
+    },1000);
+}
+
+function reset_everything(){
+    clearInterval(countdown);
+    active = false;
+
+    document.getElementById("timer_text").innerText="25:00";
+    document.getElementById("message").innerText=
+        nombre + ": Listo cuando tú lo estés 🐱";
+}
+</script> 
+
+</body>
+</html>
